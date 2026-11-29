@@ -1,0 +1,226 @@
+import type {
+  BatchDoc,
+  CustomerDoc,
+  ExpenseCategoryDoc,
+  ExpenseDoc,
+  InventoryTxDoc,
+  OrderDoc,
+  PaymentDoc,
+  ProductDoc,
+  PurchaseDoc,
+  SupplierDoc,
+  SupplierPaymentDoc,
+  UserDoc,
+} from './db';
+import { daysBetween, isoDay } from './dates';
+
+export const toProductDto = (p: ProductDoc) => ({
+  id: p._id.toHexString(),
+  name: p.name,
+  sku: p.sku,
+  barcode: p.barcode ?? null,
+  category: p.category,
+  brand: p.brand,
+  imageId: p.imageId ?? null,
+  purchasePrice: p.purchasePrice,
+  sellingPrice: p.sellingPrice,
+  discount: p.discount,
+  stockQuantity: p.stockQuantity,
+  minStockLevel: p.minStockLevel,
+  unit: p.unit,
+  nearestExpiry: p.nearestExpiry ? isoDay(p.nearestExpiry) : null,
+  supplier: p.supplier,
+  description: p.description,
+  status: p.status,
+  createdAt: p.createdAt.toISOString(),
+  updatedAt: p.updatedAt.toISOString(),
+});
+
+export const toTxDto = (t: InventoryTxDoc) => ({
+  id: t._id.toHexString(),
+  productId: t.productId.toHexString(),
+  productName: t.productName,
+  sku: t.sku,
+  type: t.type,
+  quantity: t.quantity,
+  balanceAfter: t.balanceAfter,
+  allocations: t.allocations.map((a) => ({ batchNumber: a.batchNumber, quantity: a.quantity })),
+  unitCost: t.unitCost ?? null,
+  reason: t.reason ?? null,
+  note: t.note ?? null,
+  refType: t.refType ?? null,
+  refId: t.refId ? t.refId.toHexString() : null,
+  createdByName: t.createdByName,
+  createdAt: t.createdAt.toISOString(),
+});
+
+export const toBatchDto = (b: BatchDoc, today: Date) => ({
+  id: b._id.toHexString(),
+  productId: b.productId.toHexString(),
+  batchNumber: b.batchNumber,
+  expiryDate: b.expiryDate ? isoDay(b.expiryDate) : null,
+  quantityRemaining: b.quantityRemaining,
+  receivedAt: b.receivedAt.toISOString(),
+  daysLeft: b.expiryDate ? daysBetween(today, b.expiryDate) : null,
+});
+
+export type BatchJoined = BatchDoc & { p: Pick<ProductDoc, '_id' | 'name' | 'sku' | 'unit'> };
+export const toBatchWithProduct = (b: BatchJoined, today: Date) => ({
+  ...toBatchDto(b, today),
+  product: { id: b.p._id.toHexString(), name: b.p.name, sku: b.p.sku, unit: b.p.unit },
+});
+
+export const toCustomerDto = (c: CustomerDoc) => ({
+  id: c._id.toHexString(),
+  name: c.name,
+  phone: c.phone,
+  email: c.email ?? null,
+  address: c.address,
+  district: c.district,
+  notes: c.notes,
+  status: c.status,
+  dueAmount: c.dueAmount,
+  totalPurchase: c.totalPurchase,
+  createdAt: c.createdAt.toISOString(),
+  updatedAt: c.updatedAt.toISOString(),
+});
+
+export const toOrderDto = (o: OrderDoc) => ({
+  id: o._id.toHexString(),
+  orderNo: o.orderNo,
+  customerId: o.customerId.toHexString(),
+  customer: o.customer,
+  items: o.items.map((i) => ({
+    productId: i.productId.toHexString(),
+    name: i.name,
+    sku: i.sku,
+    unit: i.unit,
+    quantity: i.quantity,
+    unitPrice: i.unitPrice,
+    unitDiscount: i.unitDiscount,
+    lineTotal: i.lineTotal,
+  })),
+  subtotal: o.subtotal,
+  itemDiscount: o.itemDiscount,
+  orderDiscount: o.orderDiscount,
+  deliveryCharge: o.deliveryCharge,
+  total: o.total,
+  paidAmount: o.paidAmount,
+  dueAmount: Math.max(0, o.total - o.paidAmount),
+  paymentMethod: o.paymentMethod,
+  paymentStatus: o.paymentStatus,
+  source: o.source,
+  status: o.status,
+  deliveryArea: o.deliveryArea,
+  deliveryAddress: o.deliveryAddress,
+  notes: o.notes,
+  orderDate: isoDay(o.orderDate),
+  statusHistory: o.statusHistory.map((h) => ({ status: h.status, at: h.at.toISOString(), byName: h.byName, note: h.note ?? null })),
+  createdAt: o.createdAt.toISOString(),
+  updatedAt: o.updatedAt.toISOString(),
+  createdByName: o.createdByName,
+});
+
+export const toPaymentDto = (p: PaymentDoc) => ({
+  id: p._id.toHexString(),
+  customerId: p.customerId.toHexString(),
+  orderId: p.orderId ? p.orderId.toHexString() : null,
+  kind: p.kind,
+  amount: p.amount,
+  method: p.method,
+  reference: p.reference,
+  note: p.note,
+  receivedAt: isoDay(p.receivedAt),
+  createdByName: p.createdByName,
+  createdAt: p.createdAt.toISOString(),
+});
+
+export const toSupplierDto = (x: SupplierDoc) => ({
+  id: x._id.toHexString(),
+  name: x.name,
+  contactPerson: x.contactPerson,
+  phone: x.phone,
+  email: x.email ?? null,
+  address: x.address,
+  notes: x.notes,
+  status: x.status,
+  payableAmount: x.payableAmount,
+  totalPurchased: x.totalPurchased,
+  createdAt: x.createdAt.toISOString(),
+  updatedAt: x.updatedAt.toISOString(),
+});
+
+export const toPurchaseDto = (p: PurchaseDoc) => ({
+  id: p._id.toHexString(),
+  purchaseNo: p.purchaseNo,
+  supplierId: p.supplierId.toHexString(),
+  supplier: p.supplier,
+  invoiceNo: p.invoiceNo,
+  items: p.items.map((i) => ({
+    productId: i.productId.toHexString(),
+    name: i.name,
+    sku: i.sku,
+    unit: i.unit,
+    quantity: i.quantity,
+    unitCost: i.unitCost,
+    lineTotal: i.lineTotal,
+    batchNumber: i.batchNumber,
+    expiryDate: i.expiryDate ? isoDay(i.expiryDate) : null,
+  })),
+  subtotal: p.subtotal,
+  discount: p.discount,
+  shippingCost: p.shippingCost,
+  total: p.total,
+  paidAmount: p.paidAmount,
+  dueAmount: Math.max(0, p.total - p.paidAmount),
+  paymentMethod: p.paymentMethod,
+  paymentStatus: p.paymentStatus,
+  status: p.status,
+  updateCost: p.updateCost,
+  notes: p.notes,
+  purchaseDate: isoDay(p.purchaseDate),
+  receivedAt: p.receivedAt ? p.receivedAt.toISOString() : null,
+  statusHistory: p.statusHistory.map((h) => ({ status: h.status, at: h.at.toISOString(), byName: h.byName, note: h.note ?? null })),
+  createdAt: p.createdAt.toISOString(),
+  updatedAt: p.updatedAt.toISOString(),
+  createdByName: p.createdByName,
+});
+
+export const toSupplierPaymentDto = (p: SupplierPaymentDoc) => ({
+  id: p._id.toHexString(),
+  supplierId: p.supplierId.toHexString(),
+  purchaseId: p.purchaseId ? p.purchaseId.toHexString() : null,
+  kind: p.kind,
+  amount: p.amount,
+  method: p.method,
+  reference: p.reference,
+  note: p.note,
+  paidAt: isoDay(p.paidAt),
+  createdByName: p.createdByName,
+  createdAt: p.createdAt.toISOString(),
+});
+
+export const toExpenseCategoryDto = (c: ExpenseCategoryDoc) => ({ id: c._id.toHexString(), name: c.name, nameBn: c.nameBn, isActive: c.isActive });
+
+export const toExpenseDto = (e: ExpenseDoc) => ({
+  id: e._id.toHexString(),
+  categoryId: e.categoryId.toHexString(),
+  amount: e.amount,
+  expenseDate: isoDay(e.expenseDate),
+  description: e.description,
+  paymentMethod: e.paymentMethod,
+  reference: e.reference,
+  voided: e.voided,
+  createdByName: e.createdByName,
+  createdAt: e.createdAt.toISOString(),
+});
+
+export const toUserDto = (u: UserDoc) => ({
+  id: u._id.toHexString(),
+  name: u.name,
+  email: u.email,
+  role: u.role,
+  isActive: u.isActive,
+  lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
+  createdAt: u.createdAt.toISOString(),
+});
